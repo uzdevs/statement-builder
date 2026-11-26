@@ -161,6 +161,12 @@ td .sm,button.sm{padding:4px 9px;font-size:11.5px}
 #pdfStage{position:fixed;left:-20000px;top:0;width:816px;background:#fff;z-index:-1}
 #pdfStage .sheet{margin:0;border-radius:0}
 @media print{.shwrap.skip{display:none!important}.shbar{display:none!important}.shwrap{margin:0!important}}
+/* ---- trip jadvalida tahrirlanadigan maydonlar ---- */
+.tin{width:100%;min-width:60px;background:transparent;border:1px solid transparent;color:inherit;padding:5px 7px;border-radius:6px;font:inherit;box-sizing:border-box}
+.tin:hover{border-color:var(--line)}
+.tin:focus{border-color:var(--amb);background:var(--pan2);outline:none}
+.tin.n{text-align:right;font-family:var(--mono)}
+.tin.chg{border-color:var(--amb);color:var(--amb)}
 /* ---- telefon (Android/iPhone) ---- */
 @media screen and (max-width:640px){
  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
@@ -356,7 +362,7 @@ Trailer Charge | 7 days | 300</textarea></div></div>
 </div>
 
 <script>
-var APP_VERSION='2.1.1',APP_DATE='2026-11-12';   // <-- har yangilanishda o'zgartiring
+var APP_VERSION='2.1.2',APP_DATE='2026-11-26';   // <-- har yangilanishda o'zgartiring
 var KEY='fl_stmt_v1', S={co:{},drivers:[],stmts:[],ded:''}, TRIPS=[], VIEW='build';
 function money(n){return '$'+(Math.round((n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function esc(s){return (s==null?'':''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -496,7 +502,13 @@ function chkDates(quiet){
  return !err;}
 function whoCounts(){var c={team:0,a:0,b:0};TRIPS.forEach(function(t){if(t.st==='Canceled'&&!t.rate)return;c[t.who==='a'?'a':t.who==='b'?'b':'team']++;});return c;}
 function addTrip(){FORM_SAVED=false;TRIPS.push({id:'',o:'',d:'',mi:0,rate:0,who:'team'});calc();}
-function editTrip(i,f,v){TRIPS[i][f]=(f==='rate'||f==='mi')?(parseFloat((v+'').replace(/[^0-9.\-]/g,''))||0):v;calc();}
+function editTrip(i,f,v,live){var t=TRIPS[i];if(!t)return;
+ t[f]=(f==='rate'||f==='mi')?(parseFloat((v+'').replace(/[^0-9.\-]/g,''))||0):v;
+ if(f==='rate')t.edited=true;FORM_SAVED=false;
+ if(!live)return calc();
+ // yozayotganda jadvalni qayta chizmaymiz (kursor joyida qoladi) — faqat net va jami yangilanadi
+ var pct=(+val('b-pct')||0)/100,n=document.getElementById('tnet-'+i);if(n)n.textContent=money(t.rate*pct);
+ calc(true);}
 function delTrip(i){TRIPS.splice(i,1);calc();}
 function parseRaw(){var raw=document.getElementById('b-raw').value;if(!raw.trim())return alert('Paste trip rows first.');
  raw=raw.replace(/data:[a-z0-9.+-]*\/[a-z0-9.+-]*;[^,\n]*,/gi,' ').replace(/data:[^,\n]*,/gi,' ');
@@ -522,13 +534,13 @@ function parseRaw(){var raw=document.getElementById('b-raw').value;if(!raw.trim(
  calc();}
 function parseLines(txt){return (txt||'').split(/\n/).map(function(l){var p=l.split('|').map(function(x){return x.trim();});
  return p.length<2?null:{d:p[0],m:p[1],a:parseFloat((p[2]||p[1]||'').replace(/[^0-9.\-]/g,''))||0};}).filter(Boolean);}
-function calc(){
- document.getElementById('tbody').innerHTML=TRIPS.map(function(t,i){var pct=(+val('b-pct')||0)/100;
+function calc(skipTable){
+ if(!skipTable)document.getElementById('tbody').innerHTML=TRIPS.map(function(t,i){var pct=(+val('b-pct')||0)/100;
   return '<tr><td>'+(i+1)+(t.st==='Canceled'?'<div style="color:var(--red);font-size:9.5px;font-family:var(--mono)">CXL</div>':'')+(t.dr?'<div style="color:var(--dim);font-size:9.5px">'+esc(t.dr)+'</div>':'')+'</td>'+
   ce(i,'id',t.id)+ce(i,'o',t.o)+ce(i,'d',t.d)+
-  '<td class="n" contenteditable oninput="editTrip('+i+',\'mi\',this.innerText)">'+(t.mi||0)+'</td>'+
-  '<td class="n" contenteditable oninput="editTrip('+i+',\'rate\',this.innerText)">'+money(t.rate)+'</td>'+
-  '<td class="n" style="color:var(--grn)">'+money(t.rate*pct)+'</td>'+
+  '<td class="n"><input class="tin n" style="width:70px" inputmode="numeric" value="'+(t.mi||0)+'" oninput="editTrip('+i+',\'mi\',this.value,true)" onchange="calc()"></td>'+
+  '<td class="n"><input class="tin n'+(t.edited?' chg':'')+'" style="width:110px" inputmode="decimal" value="'+(+(t.rate||0)).toFixed(2)+'" title="Суммани ўзгартириш мумкин" oninput="editTrip('+i+',\'rate\',this.value,true)" onchange="calc()" onfocus="this.select()"></td>'+
+  '<td class="n" id="tnet-'+i+'" style="color:var(--grn)">'+money(t.rate*pct)+'</td>'+
   '<td><button class="tdel" onclick="delTrip('+i+')">✕</button></td></tr>';}).join('')||'<tr><td colspan="8" class="note">No trips yet.</td></tr>';
  var miTotal=TRIPS.reduce(function(a,t){return a+(t.st==='Canceled'?0:(t.mi||0));},0);
  document.getElementById('tfoot').innerHTML=TRIPS.length?('<tr class="n" style="font-weight:700;border-top:2px solid var(--line)"><td colspan="4">Totals (completed)</td><td class="n">'+miTotal.toLocaleString('en-US')+' mi</td><td colspan="3"></td></tr>'):'';
@@ -551,7 +563,7 @@ function calc(){
   document.getElementById('k-pay').textContent=money(pay);
   document.getElementById('kpiNote').textContent='';}
 }
-function ce(i,f,v){return '<td contenteditable oninput="editTrip('+i+',\''+f+'\',this.innerText)">'+esc(v)+'</td>';}
+function ce(i,f,v){return '<td><input class="tin" value="'+esc(v||'')+'" oninput="editTrip('+i+',\''+f+'\',this.value,true)"></td>';}
 function tripNetFor(t,who,isTeam,pct){
  // who: 'a'|'b'. Returns this driver's net share of trip t
  var r=t.rate||0;
