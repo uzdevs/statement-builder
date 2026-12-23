@@ -35,7 +35,7 @@ td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 td.n,th.n{text-align:right;font-family:var(--mono)}
 .scroll{overflow-x:auto}
 .pill{font-family:var(--mono);font-size:10.5px;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
-.pill.solo{color:var(--grn);border-color:#2f5c45}.pill.team{color:var(--amb);border-color:#6b4a1c}
+.pill.solo{color:var(--grn);border-color:#2f5c45}.pill.team{color:var(--amb);border-color:#6b4a1c}.pill.company{color:#6fb3e0;border-color:#2b4f6b}
 .kpi{display:flex;gap:10px;flex-wrap:wrap}
 .kpi div{flex:1;min-width:120px;background:var(--pan2);border:1px solid var(--line);border-radius:9px;padding:10px}
 .kpi span{display:block;font-size:10px;color:var(--dim);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
@@ -186,12 +186,21 @@ td .sm,button.sm{padding:4px 9px;font-size:11.5px}
  .shbar b{flex-basis:100%}
  .btns button,.shbar button{flex:1 1 auto}
 }
-@media (prefers-color-scheme:light){:root:not([data-theme="light"]){}}
-</style></head>
+/* ---- Day (yorug') rejim ---- */
+:root{color-scheme:dark}
+:root[data-theme="light"]{--bg:#f2f4f7;--pan:#ffffff;--pan2:#f1f4f8;--line:#d3dae3;--ink:#18212c;--dim:#5d6a79;--amb:#dd861c;--grn:#1c8f52;--red:#c9413a;color-scheme:light}
+:root[data-theme="light"] .card{box-shadow:0 1px 2px rgba(20,30,45,.06)}
+:root[data-theme="light"] .pill.company{color:#2a6f9e;border-color:#9cc3df}
+:root[data-theme="light"] .pill.solo,:root[data-theme="light"] .tag.g{border-color:#9fd3b6}
+:root[data-theme="light"] .pill.team{border-color:#e9c48e}
+#themeBtn{min-width:92px}
+</style>
+<script>try{var _t=localStorage.getItem('sb_theme');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
+</head>
 <body>
 <div class="wrap">
 <div class="top noprint"><div><h1>Settlement Statement Builder <span id="verTag" class="tag" style="font-size:11px;vertical-align:middle" title="App version"></span></h1><div class="sub" id="coTag">SET UP YOUR COMPANY IN SETTINGS</div></div>
-<div class="btns"><button onclick="backup()">Backup JSON</button><button onclick="document.getElementById('imp').click()">Restore</button><input id="imp" type="file" accept=".json" style="display:none" onchange="restore(this)"></div></div>
+<div class="btns"><button id="themeBtn" onclick="toggleTheme()" title="Day / Night">☀️ Day</button><button onclick="backup()">Backup JSON</button><button onclick="document.getElementById('imp').click()">Restore</button><input id="imp" type="file" accept=".json" style="display:none" onchange="restore(this)"></div></div>
 
 <div class="tabs noprint">
 <div class="tab on" data-v="build" onclick="newStmt()">New Statement</div>
@@ -215,10 +224,10 @@ td .sm,button.sm{padding:4px 9px;font-size:11.5px}
   </div>
   <div id="dateErr" style="display:none;color:var(--red);font-size:12.5px;font-weight:600;margin:-2px 0 10px"></div>
   <div class="row">
-   <div class="f"><label>Pay type</label><select id="b-type" onchange="typeChg()"><option value="solo">Solo — 100%</option><option value="team">Team — 50% / 50%</option></select></div>
-   <div class="f"><label>Driver A</label><select id="b-d1" onchange="calc()"></select></div>
+   <div class="f"><label>Pay type</label><select id="b-type" onchange="typeChg()"><option value="solo">Solo — 100%</option><option value="team">Team — 50% / 50%</option><option value="company">Company driver — manual %</option></select></div>
+   <div class="f"><label>Driver A</label><select id="b-d1" onchange="drvPick()"></select></div>
    <div class="f" id="d2wrap" style="display:none"><label>Driver B</label><select id="b-d2" onchange="calc()"></select></div>
-   <div class="f"><label>Percent each</label><input id="b-pct" type="number" step="0.01" value="90" oninput="calc()"></div>
+   <div class="f"><label id="pctLbl">Percent each</label><input id="b-pct" type="number" step="0.01" value="90" oninput="calc()"></div>
   </div>
  </div>
 
@@ -249,7 +258,7 @@ Also accepts simple lines:  LOADID | Origin | Destination | Miles | Rate"></text
 <div id="v-drivers" class="view noprint" style="display:none">
  <div class="card"><h2>Add driver</h2>
   <div class="row"><div class="f"><label>Name</label><input id="d-name" placeholder="Driver Name"></div>
-  <div class="f"><label>Default type</label><select id="d-type"><option value="solo">Owner Operator/Solo</option><option value="team">Team</option></select></div>
+  <div class="f"><label>Default type</label><select id="d-type"><option value="solo">Owner Operator/Solo</option><option value="team">Team</option><option value="company">Company driver</option></select></div>
   <div class="f"><label>Default %</label><input id="d-pct" type="number" value="100"></div></div>
   <div class="row"><div class="f"><label>Address line 1</label><input id="d-a1" placeholder="123 Main st"></div>
   <div class="f"><label>Address line 2</label><input id="d-a2" placeholder="New York, NY 10010"></div>
@@ -362,7 +371,7 @@ Trailer Charge | 7 days | 300</textarea></div></div>
 </div>
 
 <script>
-var APP_VERSION='2.1.2',APP_DATE='2026-11-26';   // <-- har yangilanishda o'zgartiring
+var APP_VERSION='2.3',APP_DATE='2026-12-23';   // <-- har yangilanishda o'zgartiring
 var KEY='fl_stmt_v1', S={co:{},drivers:[],stmts:[],ded:''}, TRIPS=[], VIEW='build';
 function money(n){return '$'+(Math.round((n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function esc(s){return (s==null?'':''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -459,9 +468,28 @@ function newStmt(){
  if(formHasData()&&!FORM_SAVED&&!confirm('Saqlanmagan ma\'lumotlar o\'chiriladi. Yangi statement boshlansinmi?')){go('build');return;}
  resetForm();go('build');window.scrollTo(0,0);}
 document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#v-build'))FORM_SAVED=false;});
+function isCo(){return document.getElementById('b-type').value==='company';}
+function dispPctFor(type){return type==='company'?0:((S.co&&S.co.dispatch!=null)?S.co.dispatch:10);}
+var DED_SAVED=null;   // company driver'ga o'tganda Settings deduction'lari shu yerda saqlanadi
 function typeChg(){var t=document.getElementById('b-type').value;if(t!=='team')TRIPS.forEach(function(x){x.who='team';});
  document.getElementById('d2wrap').style.display=t==='team'?'block':'none';
- document.getElementById('b-pct').value=t==='team'?(S.co.team||50):(S.co.solo||90);calc();}
+ var pc=document.getElementById('b-pct'),lb=document.getElementById('pctLbl'),bd=document.getElementById('b-ded');
+ if(t==='company'){
+  var d=drv(document.getElementById('b-d1').value);
+  pc.value=(d&&d.type==='company'&&d.pct)?d.pct:'';
+  lb.textContent='Company driver % (qo\'lda)';pc.placeholder='masalan 30';
+  // company driver: Settings'dagi truck deduction'lari tushmaydi (kerak bo'lsa qo'lda yoziladi)
+  if(bd.value.trim()===(S.ded||'').trim()){DED_SAVED=bd.value;bd.value='';}
+ }else{
+  pc.value=t==='team'?(S.co.team||50):(S.co.solo||90);
+  lb.textContent='Percent each';pc.placeholder='';
+  if(!bd.value.trim()&&DED_SAVED!=null){bd.value=DED_SAVED;}DED_SAVED=null;
+ }
+ calc();}
+function drvPick(){var d=drv(document.getElementById('b-d1').value),ty=document.getElementById('b-type');
+ if(d&&d.type==='company'){ty.value='company';typeChg();return;}
+ if(ty.value==='company'){ty.value='solo';typeChg();return;}
+ calc();}
 function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function validYear(str){var p=(str||'').split('-');return p.length===3&&+p[0]>=2000&&+p[0]<=2100;}
 var PID_AUTO=true;   // payroll id auto-updates until the user types their own
@@ -581,14 +609,14 @@ function tripDispatchFor(t,who,isTeam,pct,dispPct){
 function tripsFor(who,isTeam){return TRIPS.filter(function(t){return !isTeam||t.who==='team'||t.who==='a'&&who==='a'||t.who==='b'&&who==='b'||!t.who;});}
 function totals(){var pct=(+val('b-pct')||0)/100,gross=0,net=0;
  TRIPS.forEach(function(t){gross+=t.rate||0;net+=(t.rate||0)*pct;});
- var dispPct=(S.co&&S.co.dispatch!=null)?S.co.dispatch:10,dispFee=gross*dispPct/100;
+ var dispPct=dispPctFor(document.getElementById('b-type').value),dispFee=gross*dispPct/100;
  var cr=parseLines(document.getElementById('b-cred').value),dd=parseLines(document.getElementById('b-ded').value),
   fuel=+val('b-fuel')||0;
  if(dispFee>0)dd=[{d:'Dispatch Fee ('+dispPct+'% of gross)',m:'',a:dispFee,isDisp:true}].concat(dd);
  if(fuel>0)dd=dd.concat([{d:'Fuel',m:'This week',a:fuel}]);
  if(document.getElementById('b-type').value!=='team')dd=dd.concat(loanLines(document.getElementById('b-d1').value,val('b-start')));
  var crT=cr.reduce(function(a,b){return a+b.a;},0),ddT=dd.reduce(function(a,b){return a+b.a;},0);
- return {gross:gross,net:net,cr:cr,dd:dd,earn:net+crT,ded:ddT,payout:net+crT-ddT,pct:pct*100};}
+ return {gross:gross,net:net,cr:cr,dd:dd,earn:net+crT,ded:ddT,payout:net+crT-ddT,pct:Math.round(pct*1e6)/1e4};}
 function collect(){
  if(!TRIPS.length)return alert('Add at least one trip.'),null;
  if(!chkDates(false))return null;
@@ -597,8 +625,9 @@ function collect(){
  if(isTeam){var b=document.getElementById('b-d2').value;if(!b)return alert('Pick driver B for a team statement.'),null;
   if(b===ids[0])return alert('Driver A va Driver B bir xil bo\'lishi mumkin emas.'),null;ids.push(b);}
  if(!ids[0])return alert('Add a driver first (Drivers tab).'),null;
+ if(isCo()&&!(+val('b-pct')>0))return alert('Company driver % ни ёзинг (масалан 30).'),document.getElementById('b-pct').focus(),null;
  var t=totals(),n=ids.length,pctv=(+val('b-pct')||0)/100,
-  dispPct=(S.co&&S.co.dispatch!=null)?S.co.dispatch:10,
+  dispPct=dispPctFor(document.getElementById('b-type').value),
   cr=isTeam?t.cr.map(function(c){return{d:c.d,m:c.m,a:c.a/n};}):t.cr,
   // dispatch fee endi har bir trip kontraktiga qarab pastda alohida hisoblanadi;
   // b-ded/fuel kabi qo'lda kiritilgan boshqa deduction'lar hali ham tengiga bo'linadi
@@ -636,7 +665,7 @@ function recompute(){
    c.dispFee=tripDispatchFor(x,who,isTeam,st.pct/100,dispPct);return c;});
   st.gross=st.trips.reduce(function(a,x){return a+(x.rate||0);},0);
   st.net=st.trips.reduce(function(a,x){return a+x.net;},0);
-  var myDispFee=st.trips.reduce(function(a,x){return a+(x.dispFee||0);},0),
+  var myDispFee=st.type==='company'?0:st.trips.reduce(function(a,x){return a+(x.dispFee||0);},0),
    ddOther=st.deds.filter(function(c){return !c.isDisp;});
   st.deds=(myDispFee>0?[{d:'Dispatch Fee ('+dispPct+'% of gross)',m:'',a:myDispFee,isDisp:true}]:[]).concat(ddOther);
   st.earn=st.net+st.credits.reduce(function(a,b){return a+b.a;},0);
@@ -686,7 +715,7 @@ function closeSheet(){document.getElementById('sheetWrap').style.display='none';
 function fmtP(s){function f(d){if(!d)return '';var x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-US',{month:'short',day:'2-digit'});}
  return f(s.start)+' – '+f(s.end)+(s.end?', '+s.end.slice(0,4):'');}
 function contractCell(s,t){
- var txt=t.solo?'Percent 100% <span class="mut">(Solo)</span>':'Percent '+s.pct+'% <span class="mut">('+(s.type==='team'?'Team split':'Solo')+')</span>';
+ var txt=t.solo?'Percent 100% <span class="mut">(Solo)</span>':'Percent '+s.pct+'% <span class="mut">('+(s.type==='team'?'Team split':s.type==='company'?'Company driver':'Solo')+')</span>';
  var editable=!PDFMODE&&DRAFT&&!DRAFT.saved&&DRAFT.list.length>1&&DRAFT.list.indexOf(s)>-1&&t._k!=null;
  if(!editable)return txt;
  var who=DRAFT.list.indexOf(s)===0?'a':'b',cur=t.solo?'me':'team';
@@ -702,7 +731,7 @@ function sheet(s,isPrev){var d=drv(s.driverId)||{name:'Driver'},co=S.co,y=ytdAt(
   crT=s.credits.reduce(function(a,b){return a+b.a;},0),
   dd=s.deds.map(function(c){return '<tr><td>'+esc(c.d)+'</td><td>'+esc(c.m)+'</td><td class="n">'+money(c.a)+'</td></tr>';}).join('');
  return '<div class="sheet"><div class="sh-top"><div class="drv"><h3>'+esc(d.name)+'</h3><div class="addr">'+esc(d.a1||'')+(d.a1&&d.a2?', ':'')+esc(d.a2||'')+'</div>'+
- '<div class="sh-type">'+(s.type==='team'?'Team Driver':'Owner Operator / Solo')+'</div>'+
+ '<div class="sh-type">'+(s.type==='team'?'Team Driver':s.type==='company'?'Company Driver':'Owner Operator / Solo')+'</div>'+
  '<div class="sh-truck">Truck <span class="tbadge">'+esc(s.truck||'-')+'</span> &nbsp; Percent '+s.pct+'%</div></div>'+
  '<div class="co"><div class="co-text"><b>'+esc((co.name||'YOUR COMPANY').toUpperCase())+'</b><div class="addr">'+esc(co.a1||'')+(co.a1&&co.a2?', ':'')+esc(co.a2||'')+'</div><div class="addr">'+esc(co.phone||'')+'</div></div>'+(co.logo?'<img src="'+co.logo+'">':'')+'</div></div>'+
  '<div class="sh-sum"><div><p>YTD Gross <b>'+money(y.g)+'</b></p><p>YTD Payout <b>'+money(y.p)+'</b></p><p>YTD Net Pay <b>'+money(y.p)+'</b></p></div>'+
@@ -883,7 +912,7 @@ function editStmt(id){var s=byId(id);if(!s)return;
  var p=findPartner(s),A=s,B=p;if(p&&S.stmts.indexOf(p)<S.stmts.indexOf(s)){A=p;B=s;}
  var team=s.type==='team',n=team?2:1;
  resetForm();
- document.getElementById('b-type').value=team?'team':'solo';typeChg();
+ document.getElementById('b-type').value=team?'team':(s.type==='company'?'company':'solo');typeChg();
  document.getElementById('b-d1').value=A.driverId;if(B)document.getElementById('b-d2').value=B.driverId;
  document.getElementById('b-pct').value=A.pct;
  var pid=document.getElementById('b-pid');pid.value=A.pid||'';pid.dataset.auto='0';
@@ -1222,6 +1251,12 @@ function rcRemove(i){var x=RC.extra[i],ids=Object.keys(x.s.trips);if(!confirm(id
 function rcFix(i){var x=RC.diff[i],id=Object.keys(x.s.trips)[0];RC_RETURN=true;editStmt(x.s.stm[0].id);
  TRIPS.forEach(function(t){if((t.id||'').toUpperCase().trim()===id)t.rate=r2(x.u.amz);});FORM_SAVED=false;calc();
  document.getElementById('editNote').textContent+=' ✏️ '+x.u.id+' суммаси '+money(x.u.amz)+' қилинди — Generate → Save босинг.';}
+/* ---------- Day / Night ---------- */
+function curTheme(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';}
+function paintThemeBtn(){var b=document.getElementById('themeBtn');if(b)b.textContent=curTheme()==='light'?'🌙 Night':'☀️ Day';}
+function toggleTheme(){var t=curTheme()==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);
+ try{localStorage.setItem('sb_theme',t);}catch(e){}paintThemeBtn();}
+paintThemeBtn();
 /* ---------- init ---------- */
 load();fillSet();fillG();fillDriverSelects();
 document.getElementById('b-ded').value=S.ded||document.getElementById('c-ded').value;
